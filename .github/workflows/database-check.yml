@@ -1,5 +1,4 @@
-
-
+  
 name: OUR ID Database Check
 
 on:
@@ -12,9 +11,9 @@ jobs:
   database-check:
     runs-on: ubuntu-latest
 
-   defaults:
-  run:
-    working-directory: backend/backend/app
+    defaults:
+      run:
+        working-directory: backend/backend/app
 
     steps:
       - name: Checkout repository
@@ -28,9 +27,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r ../../requirements.txt
 
-      
       - name: Diagnose project folders
         run: |
           pwd
@@ -38,7 +36,6 @@ jobs:
           find .. -maxdepth 5 -name "env.py" -print
           find .. -maxdepth 5 -name "models.py" -print
           find .. -maxdepth 5 -name "database.py" -print
-          find .. -maxdepth 4 -type d -print
 
       - name: Test database migration
         env:
@@ -47,5 +44,3 @@ jobs:
           alembic -c alembic.ini upgrade head
           alembic -c alembic.ini downgrade base
           alembic -c alembic.ini upgrade head
-
-          
