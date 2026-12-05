@@ -45,18 +45,18 @@ def get_current_user(
             detail="Invalid or expired token"
         )
 
-    
-try:
-    user_id = int(payload["sub"])
-except (ValueError, TypeError):
-    raise HTTPException(
-        status_code=401,
-        detail="Invalid token subject"
-    )
+    try:
+        user_id = int(payload["sub"])
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token subject"
+        )
 
-user = db.query(User).filter(
-    User.id == user_id
-).first()
+    user = db.query(User).filter(
+        User.id == user_id
+    ).first()
+
     if not user or not user.is_active:
         raise HTTPException(
             status_code=401,
