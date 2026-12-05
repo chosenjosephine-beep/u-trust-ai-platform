@@ -1,5 +1,4 @@
 
-
 name: OUR ID Database Check
 
 on:
@@ -28,19 +27,25 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r ../../../../../../backend/requirements.txt
+          pip install -r "$GITHUB_WORKSPACE/backend/requirements.txt"
 
-      - name: Diagnose project folders
+      - name: Diagnose project structure
         run: |
+          echo "Current directory:"
           pwd
-          find .. -maxdepth 8 -name "alembic.ini" -print
-          find .. -maxdepth 8 -name "env.py" -print
-          find .. -maxdepth 8 -name "models.py" -print
-          find .. -maxdepth 8 -name "database.py" -print
+          echo "Alembic configuration:"
+          find "$GITHUB_WORKSPACE" -name "alembic.ini" -print
+          echo "Migration environment:"
+          find "$GITHUB_WORKSPACE" -name "env.py" -print
+          echo "Models:"
+          find "$GITHUB_WORKSPACE" -name "models.py" -print
+          echo "Database files:"
+          find "$GITHUB_WORKSPACE" -name "database.py" -print
 
       - name: Test database migration
         env:
           DATABASE_URL: sqlite:///./u_trust_test.db
+          PYTHONPATH: ${{ github.workspace }}/backend/backend
         run: |
           alembic -c alembic.ini upgrade head
           alembic -c alembic.ini downgrade base
