@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 
 from app.api.auth import router as auth_router
+from app.api.identity import router as identity_router
 from app.db.database import engine
 app = FastAPI(
     title="U-TRUST AI",
@@ -21,6 +22,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(identity_router)
 
 
 @app.get("/")
