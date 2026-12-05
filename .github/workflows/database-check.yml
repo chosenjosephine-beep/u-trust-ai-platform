@@ -30,13 +30,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Diagnose Alembic configuration
+      
+      - name: Diagnose project folders
         run: |
           pwd
-          ls -la
-          find . -maxdepth 3 -name "alembic.ini" -print
-          python -c "from alembic.config import Config; c=Config('alembic.ini'); print('SCRIPT LOCATION:', c.get_main_option('script_location'))"
-
+          find .. -maxdepth 5 -name "alembic.ini" -print
+          find .. -maxdepth 5 -name "env.py" -print
+          find .. -maxdepth 5 -name "models.py" -print
+          find .. -maxdepth 5 -name "database.py" -print
+          find .. -maxdepth 4 -type d -print
 
       - name: Test database migration
         env:
