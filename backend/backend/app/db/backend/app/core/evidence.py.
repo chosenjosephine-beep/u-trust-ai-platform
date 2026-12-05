@@ -1,0 +1,43 @@
+
+from enum import Enum
+from datetime import datetime, timezone
+from uuid import uuid4
+
+
+class EvidenceClass(str, Enum):
+    VERIFIED = "verified"
+    CROSS_VALIDATED = "cross_validated"
+    DEVICE_REPORTED = "device_reported"
+    DOCUMENTED = "documented"
+    INFERRED = "inferred"
+    UNKNOWN = "unknown"
+    CONFLICTING = "conflicting"
+
+
+class EvidenceRecord:
+
+    def __init__(
+        self,
+        source: str,
+        evidence_type: str,
+        classification: EvidenceClass,
+        description: str
+    ):
+        self.id = str(uuid4())
+        self.source = source
+        self.evidence_type = evidence_type
+        self.classification = classification
+        self.description = description
+        self.created_at = datetime.now(
+            timezone.utc
+        ).isoformat()
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "source": self.source,
+            "evidence_type": self.evidence_type,
+            "classification": self.classification.value,
+            "description": self.description,
+            "created_at": self.created_at
+        }
