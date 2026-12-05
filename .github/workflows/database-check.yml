@@ -12,9 +12,9 @@ jobs:
   database-check:
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: backend
+   defaults:
+  run:
+    working-directory: backend/backend/app
 
     steps:
       - name: Checkout repository
