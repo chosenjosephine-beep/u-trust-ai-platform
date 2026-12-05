@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+
 from app.api.auth import router as auth_router
 from app.db.database import engine
 app = FastAPI(
@@ -36,6 +37,7 @@ def health():
         "status": "healthy",
         "service": "U-TRUST AI API"
     }
+
 @app.get("/health/database")
 def database_health():
 
