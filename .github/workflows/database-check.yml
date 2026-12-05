@@ -30,6 +30,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Diagnose Alembic configuration
+        run: |
+          pwd
+          ls -la
+          find . -maxdepth 3 -name "alembic.ini" -print
+          python -c "from alembic.config import Config; c=Config('alembic.ini'); print('SCRIPT LOCATION:', c.get_main_option('script_location'))"
+
+
       - name: Test database migration
         env:
           DATABASE_URL: sqlite:///./u_trust_test.db
