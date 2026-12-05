@@ -28,85 +28,33 @@ jobs:
       - name: Run database migrations
         env:
           PYTHONPATH: ${{ github.workspace }}/backend/backend
+          DATABASE_URL: sqlite:///${{ github.workspace }}/backend/u_trust_api_test.db
         run: |
-          export DATABASE_URL="sqlite:///$GITHUB_WORKSPACE/backend/u_trust_api_test.db"
           cd backend/backend/app/db/backend/app/alembic
           alembic -c alembic.ini upgrade head
 
       - name: Start API and test endpoints
-        run: |
-          echo "Applying database migrations..."
-
-          cd "$GITHUB_WORKSPACE/backend/backend/app/db/backend/app/alembic"
-          alembic -c alembic.ini upgrade head
-
-          echo "Starting U-TRUST AI API..."
-
-          cd "$GITHUB_WORKSPACE/backend"
-          uvicorn main:app --host 127.0.0.1 --port 8000 &
-
-          for i in {1..20}; do
-            if curl -s http://127.0.0.1:8000/health; then
-              break
-            fi
-            sleep 2
-          done
-
-          python - <<'PY'
-          import json
-          import urllib.request
-
-          base = "http://127.0.0.1:8000"
-
-          def get(path):
-              with urllib.request.urlopen(base + path) as response:
-                  return json.loads(response.read())
-
-          def post(path, data):
-              request = urllib.request.Request(
-                  base + path,
-                  data=json.dumps(data).encode(),
-                  headers={"Content-Type": "application/json"}
-              )
-              with urllib.request.urlopen(request) as response:
-                  return json.loads(response.read())
-
-          assert get("/")["status"] == "operational"
-          assert get("/health")["status"] == "healthy"
-          assert get("/health/database")["database"] == "connected"
-
-          user = {
-              "full_name": "Test User",
-              "email": "api-test@example.com",
-              "password": "TestPassword123!"
-          }
-
-          registered = post("/auth/register", user)
-          assert registered["email"] == user["email"]
-
-          logged_in = post("/auth/login", {
-              "email": user["email"],
-              "password": user["password"]
-          })
-
-          assert logged_in["token_type"] == "bearer"
-          assert logged_in["access_token"]
-
-          print("ALL API TESTS PASSED")
-          PY
         env:
           PYTHONPATH: ${{ github.workspace }}/backend/backend
           DATABASE_URL: sqlite:///${{ github.workspace }}/backend/u_trust_api_test.db
           SECRET_KEY: test-only-secret-key-for-ci
         run: |
-          cd backend
+          cd "$GITHUB_WORKSPACE/backend"
           uvicorn main:app --host 127.0.0.1 --port 8000 &
+          API_PID=$!
+
           for i in {1..20}; do
-            if curl -s http://127.0.0.1:8000/health; then
+            if curl -fsS http://127.0.0.1:8000/health; then
               break
+            fi
+            if ! kill -0 "$API_PID" 2>/dev/null; then
+              echo "API server stopped unexpectedly"
+              exit 1
             fi
             sleep 2
           done
+
+          curl -fsS http://127.0.0.1:8000/health
 
           python - <<'PY'
           import json
@@ -144,6 +92,7 @@ jobs:
               "email": user["email"],
               "password": user["password"]
           })
+
           assert logged_in["token_type"] == "bearer"
           assert logged_in["access_token"]
 
