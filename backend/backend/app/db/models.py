@@ -4,7 +4,8 @@ from sqlalchemy import (
     String,
     Boolean,
     DateTime,
-    Text
+    Text,
+    ForeignKey
 )
 from sqlalchemy.sql import func
 
@@ -42,3 +43,30 @@ class IntelligenceRecord(Base):
     description = Column(Text, nullable=True)
     status = Column(String(50), default="active")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class IdentityProfile(Base):
+    __tablename__ = "identity_profiles"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        unique=True,
+        nullable=False
+    )
+
+    phone_number = Column(String(30), nullable=True)
+
+    country = Column(String(100), nullable=True)
+
+    verification_status = Column(
+        String(50),
+        default="not_started",
+        nullable=False
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
