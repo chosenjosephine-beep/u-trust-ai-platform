@@ -1,8 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import router as auth_router
-
+from app.db.database import engine
 app = FastAPI(
     title="U-TRUST AI",
     description="AI-powered trust and intelligence platform",
@@ -34,3 +36,20 @@ def health():
         "status": "healthy",
         "service": "U-TRUST AI API"
     }
+@app.get("/health/database")
+def database_health():
+
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {
+            "status": "healthy",
+            "database": "connected"
+        }
+
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection unavailable"
+        )
