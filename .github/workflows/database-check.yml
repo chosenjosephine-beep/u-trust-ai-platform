@@ -50,3 +50,26 @@ jobs:
           alembic -c alembic.ini upgrade head
           alembic -c alembic.ini downgrade base
           alembic -c alembic.ini upgrade head
+          python - <<'PY'
+          import os
+          import sqlite3
+
+          db_path = os.environ["DATABASE_URL"].replace("sqlite:///", "", 1)
+
+          connection = sqlite3.connect(db_path)
+
+          tables = connection.execute(
+              "SELECT name FROM sqlite_master WHERE type='table'"
+          ).fetchall()
+
+          print("DATABASE TABLES:", tables)
+
+          table_names = [table[0] for table in tables]
+
+          assert "users" in table_names, "USERS TABLE MISSING"
+          assert "verification_records" in table_names
+          assert "intelligence_records" in table_names
+
+          print("ALL THREE DATABASE TABLES EXIST")
+          connection.close()
+          PY
