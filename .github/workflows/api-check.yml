@@ -93,8 +93,48 @@ jobs:
               "password": user["password"]
           })
 
-          assert logged_in["token_type"] == "bearer"
+             assert logged_in["token_type"] == "bearer"
           assert logged_in["access_token"]
 
-          print("ALL API TESTS PASSED")
+          # Test identity profile without authentication
+          try:
+              get("/identity/profile")
+              raise AssertionError("Authentication should be required")
+          except urllib.error.HTTPError as error:
+              assert error.code == 401
+
+          # Create identity profile
+          token = logged_in["access_token"]
+
+          identity_request = urllib.request.Request(
+              base + "/identity/profile",
+              data=json.dumps({
+                  "phone_number": "+256700000000",
+                  "country": "Uganda"
+              }).encode(),
+              headers={
+                  "Content-Type": "application/json",
+                  "Authorization": f"Bearer {token}"
+              }
+          )
+
+          with urllib.request.urlopen(identity_request) as response:
+              identity = json.loads(response.read())
+
+          assert identity["verification_status"] == "not_started"
+          assert identity["country"] == "Uganda"
+
+          # Retrieve identity profile
+          profile_request = urllib.request.Request(
+              base + "/identity/profile",
+              headers={"Authorization": f"Bearer {token}"}
+          )
+
+          with urllib.request.urlopen(profile_request) as response:
+              profile = json.loads(response.read())
+
+          assert profile["country"] == "Uganda"
+          assert profile["phone_number"] == "+256700000000"
+
+          print("ALL API AND IDENTITY TESTS PASSED")
           PY
