@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -15,10 +15,9 @@ router = APIRouter(
 
 # Authentication dependency
 def get_current_user(
-    authorization: str = None,
+    authorization: str = Header(default=None, alias="Authorization"),
     db: Session = Depends(get_db)
 ):
-    from fastapi import Header
 
     if not authorization:
         raise HTTPException(
