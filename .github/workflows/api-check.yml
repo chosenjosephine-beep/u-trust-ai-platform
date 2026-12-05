@@ -214,7 +214,43 @@ jobs:
               assert error.code == 409
 
           print("DUPLICATE PROFILE PROTECTION PASSED")
+# 8. Submit an identity verification request
+verification_request = urllib.request.Request(
+    base + "/verification/request",
+    data=json.dumps({
+        "verification_type": "national_identity",
+        "reference": "TEST-UG-001"
+    }).encode(),
+    headers={
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {token}"
+    }
+)
 
+with urllib.request.urlopen(verification_request) as response:
+    verification = json.loads(response.read())
+
+assert verification["status"] == "pending"
+assert verification["verification_type"] == "national_identity"
+
+print("VERIFICATION REQUEST CREATION PASSED")
+
+
+# 9. Retrieve verification requests
+requests_request = urllib.request.Request(
+    base + "/verification/requests",
+    headers={
+        "Authorization": f"Bearer {token}"
+    }
+)
+
+with urllib.request.urlopen(requests_request) as response:
+    requests_data = json.loads(response.read())
+
+assert len(requests_data) == 1
+assert requests_data[0]["reference"] == "TEST-UG-001"
+
+print("VERIFICATION REQUEST RETRIEVAL PASSED")
           print("ALL API AND IDENTITY TESTS PASSED")
           PY
 
