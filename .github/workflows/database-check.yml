@@ -1,4 +1,5 @@
-  
+
+
 name: OUR ID Database Check
 
 on:
@@ -13,8 +14,7 @@ jobs:
 
     defaults:
       run:
-        
-working-directory: backend/backend/app/db/backend/app/alembic
+        working-directory: backend/backend/app/db/backend/app/alembic
 
     steps:
       - name: Checkout repository
@@ -29,13 +29,14 @@ working-directory: backend/backend/app/db/backend/app/alembic
         run: |
           python -m pip install --upgrade pip
           pip install -r ../../../../../requirements.txt
+
       - name: Diagnose project folders
         run: |
           pwd
-          find .. -maxdepth 5 -name "alembic.ini" -print
-          find .. -maxdepth 5 -name "env.py" -print
-          find .. -maxdepth 5 -name "models.py" -print
-          find .. -maxdepth 5 -name "database.py" -print
+          find .. -maxdepth 8 -name "alembic.ini" -print
+          find .. -maxdepth 8 -name "env.py" -print
+          find .. -maxdepth 8 -name "models.py" -print
+          find .. -maxdepth 8 -name "database.py" -print
 
       - name: Test database migration
         env:
