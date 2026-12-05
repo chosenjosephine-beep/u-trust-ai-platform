@@ -29,10 +29,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Test database migration
+            - name: Test database migration
         env:
           DATABASE_URL: sqlite:///./u_trust_test.db
         run: |
-          alembic upgrade head
-          alembic downgrade base
-          alembic upgrade head
+          alembic -c alembic.ini upgrade head
+          alembic -c alembic.ini downgrade base
+          alembic -c alembic.ini upgrade head
