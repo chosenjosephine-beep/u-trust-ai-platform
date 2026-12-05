@@ -33,6 +33,35 @@ jobs:
           cd backend/backend/app/db/backend/app/alembic
           alembic -c alembic.ini upgrade head
 
+          python - <<'PY'
+          import os
+          import sqlite3
+
+          db_path = os.environ["DATABASE_URL"].replace("sqlite:///", "", 1)
+          connection = sqlite3.connect(db_path)
+
+          tables = connection.execute(
+              "SELECT name FROM sqlite_master WHERE type='table'"
+          ).fetchall()
+
+          table_names = [table[0] for table in tables]
+
+          print("DATABASE TABLES:", table_names)
+
+          required_tables = [
+              "users",
+              "verification_records",
+              "intelligence_records",
+              "identity_profiles"
+          ]
+
+          for table in required_tables:
+              assert table in table_names, f"Missing database table: {table}"
+
+          print("ALL REQUIRED DATABASE TABLES EXIST")
+          connection.close()
+          PY
+
       - name: Start API and test endpoints
         env:
           PYTHONPATH: ${{ github.workspace }}/backend/backend
@@ -40,6 +69,7 @@ jobs:
           SECRET_KEY: test-only-secret-key-for-ci
         run: |
           cd "$GITHUB_WORKSPACE/backend"
+
           uvicorn main:app --host 127.0.0.1 --port 8000 &
           API_PID=$!
 
@@ -47,10 +77,12 @@ jobs:
             if curl -fsS http://127.0.0.1:8000/health; then
               break
             fi
+
             if ! kill -0 "$API_PID" 2>/dev/null; then
               echo "API server stopped unexpectedly"
               exit 1
             fi
+
             sleep 2
           done
 
@@ -59,6 +91,7 @@ jobs:
           python - <<'PY'
           import json
           import urllib.request
+          import urllib.error
 
           base = "http://127.0.0.1:8000"
 
@@ -72,13 +105,18 @@ jobs:
                   data=json.dumps(data).encode(),
                   headers={"Content-Type": "application/json"}
               )
+
               with urllib.request.urlopen(request) as response:
                   return json.loads(response.read())
 
+          # 1. Test basic API endpoints
           assert get("/")["status"] == "operational"
           assert get("/health")["status"] == "healthy"
           assert get("/health/database")["database"] == "connected"
 
+          print("BASIC API TESTS PASSED")
+
+          # 2. Register test user
           user = {
               "full_name": "Test User",
               "email": "api-test@example.com",
@@ -88,24 +126,34 @@ jobs:
           registered = post("/auth/register", user)
           assert registered["email"] == user["email"]
 
+          print("USER REGISTRATION PASSED")
+
+          # 3. Login test user
           logged_in = post("/auth/login", {
               "email": user["email"],
               "password": user["password"]
           })
 
-             assert logged_in["token_type"] == "bearer"
+          assert logged_in["token_type"] == "bearer"
           assert logged_in["access_token"]
 
-          # Test identity profile without authentication
+          token = logged_in["access_token"]
+
+          print("USER LOGIN PASSED")
+
+          # 4. Test identity profile without authentication
           try:
               get("/identity/profile")
-              raise AssertionError("Authentication should be required")
+              raise AssertionError(
+                  "Authentication should be required"
+              )
+
           except urllib.error.HTTPError as error:
               assert error.code == 401
 
-          # Create identity profile
-          token = logged_in["access_token"]
+          print("IDENTITY AUTHENTICATION CHECK PASSED")
 
+          # 5. Create identity profile
           identity_request = urllib.request.Request(
               base + "/identity/profile",
               data=json.dumps({
@@ -123,11 +171,16 @@ jobs:
 
           assert identity["verification_status"] == "not_started"
           assert identity["country"] == "Uganda"
+          assert identity["phone_number"] == "+256700000000"
 
-          # Retrieve identity profile
+          print("IDENTITY PROFILE CREATION PASSED")
+
+          # 6. Retrieve identity profile
           profile_request = urllib.request.Request(
               base + "/identity/profile",
-              headers={"Authorization": f"Bearer {token}"}
+              headers={
+                  "Authorization": f"Bearer {token}"
+              }
           )
 
           with urllib.request.urlopen(profile_request) as response:
@@ -136,5 +189,33 @@ jobs:
           assert profile["country"] == "Uganda"
           assert profile["phone_number"] == "+256700000000"
 
+          print("IDENTITY PROFILE RETRIEVAL PASSED")
+
+          # 7. Prevent duplicate identity profiles
+          try:
+              duplicate_request = urllib.request.Request(
+                  base + "/identity/profile",
+                  data=json.dumps({
+                      "phone_number": "+256700000000",
+                      "country": "Uganda"
+                  }).encode(),
+                  headers={
+                      "Content-Type": "application/json",
+                      "Authorization": f"Bearer {token}"
+                  }
+              )
+
+              urllib.request.urlopen(duplicate_request)
+              raise AssertionError(
+                  "Duplicate identity profile should be rejected"
+              )
+
+          except urllib.error.HTTPError as error:
+              assert error.code == 409
+
+          print("DUPLICATE PROFILE PROTECTION PASSED")
+
           print("ALL API AND IDENTITY TESTS PASSED")
           PY
+
+          kill "$API_PID"
